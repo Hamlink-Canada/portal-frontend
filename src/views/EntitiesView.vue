@@ -24,6 +24,7 @@ const relatedSites = ref([])
 const relatedSiteCount = ref(0)
 const canAddSite = computed(() => Boolean(
   entityDetail.value?.can_manage
+  && (props.isSystemSuperAdmin || entityDetail.value?.approval_status === 'approved')
   && relatedSiteCount.value < Number(entityDetail.value.max_sites ?? 5),
 ))
 const addSiteDisabledReason = computed(() => {
@@ -36,6 +37,16 @@ const saving = ref(false)
 const creating = ref(false)
 const editing = ref(null)
 const error = ref('')
+const approvalReason = ref('')
+async function changeApproval(action) {
+  if (action === 'reject' && !approvalReason.value.trim()) { error.value = t('approvals.reasonRequired'); return }
+  try {
+    await props.apiFetch(`v1/orgs/${entityDetail.value.id}/approval`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, reason: approvalReason.value || undefined }) })
+    entityDetail.value = await props.apiFetch(`v1/orgs/${entityDetail.value.id}`)
+    approvalReason.value = ''
+    error.value = ''
+  } catch (cause) { error.value = cause.message }
+}
 const callSignDialogOpen = ref(false)
 const callSignEntry = ref('')
 const callSignEntryError = ref('')
@@ -360,6 +371,18 @@ watch(() => [route.name, route.params.id], async ([name, id]) => {
     <v-btn v-if="isDetailRoute" class="mb-4" variant="text" prepend-icon="mdi-arrow-left" @click="router.push({ name: 'entities' })">{{ t('entities.backToEntities') }}</v-btn>
     <v-progress-linear v-if="isDetailRoute && loading" indeterminate color="primary" class="mb-4" />
     <template v-if="isDetailRoute && entityDetail">
+      <v-card class="pa-4 mb-4" variant="outlined">
+        <div>{{ t('approvals.status') }}: {{ t(`approvals.states.${entityDetail.approval_status}`) }}</div>
+        <p v-if="entityDetail.approval_reason">{{ t('approvals.reason') }}: {{ entityDetail.approval_reason }}</p>
+        <template v-if="isSystemSuperAdmin && entityDetail.approval_status === 'pending'">
+          <v-text-field v-model="approvalReason" :label="t('approvals.reasonForRejection')" maxlength="2000" />
+          <v-btn @click="changeApproval('approve')">{{ t('approvals.approve') }}</v-btn>
+          <v-btn @click="changeApproval('reject')">{{ t('approvals.reject') }}</v-btn>
+        </template>
+        <v-btn v-if="isSystemSuperAdmin && entityDetail.approval_status === 'approved'" @click="changeApproval('suspend')">{{ t('approvals.suspend') }}</v-btn>
+        <v-btn v-if="isSystemSuperAdmin && entityDetail.approval_status === 'suspended'" @click="changeApproval('approve')">{{ t('approvals.reapprove') }}</v-btn>
+        <v-btn v-if="entityDetail.can_manage && entityDetail.approval_status === 'rejected'" @click="changeApproval('resubmit')">{{ t('approvals.resubmit') }}</v-btn>
+      </v-card>
       <ItemDetailsCard
         :eyebrow="t(`entities.types.${entityDetail.entity_type}`)"
         :title="entityDetail.name"

@@ -95,7 +95,7 @@ const editGridSquareValid = computed(() => GRID_SQUARE_RE.test(editForm.gridSqua
 const ownerItems = computed(() => [
   { title: t('sites.myAccount'), value: 'user' },
   ...entities.value
-    .filter((entity) => entity.can_manage)
+    .filter((entity) => entity.can_manage && (props.isSystemSuperAdmin || entity.approval_status === 'approved'))
     .map((entity) => ({ title: entity.name, value: `entity:${entity.id}` })),
 ])
 const ownerEntityId = (selection) => selection.startsWith('entity:') ? Number(selection.slice(7)) : null

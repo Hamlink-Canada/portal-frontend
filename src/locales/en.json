@@ -265,5 +265,32 @@
     "callSignsHint": "Separate call signs with commas.",
     "cancel": "Cancel",
     "save": "Save"
+  },
+  "approvals": {
+    "personalTitle": "Personal Site allowance",
+    "allowance": "Personal Site allowance: {count}",
+    "status": "Approval status",
+    "reason": "Reason",
+    "request": "Request a personal Site",
+    "queue": "Approval queue",
+    "empty": "No pending requests.",
+    "reasonForRejection": "Reason for rejection",
+    "reasonRequired": "Enter a reason for rejection.",
+    "personalRequest": "Personal Site request",
+    "approve": "Approve",
+    "reject": "Reject",
+    "review": "Review",
+    "suspend": "Suspend",
+    "reapprove": "Reapprove",
+    "resubmit": "Resubmit",
+    "remove": "Remove allowance",
+    "userId": "User ID",
+    "states": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "suspended": "Suspended",
+      "removed": "Removed"
+    }
   }
 }

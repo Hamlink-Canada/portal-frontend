@@ -265,5 +265,32 @@
     "callSignsHint": "Séparez les indicatifs par des virgules.",
     "cancel": "Annuler",
     "save": "Enregistrer"
+  },
+  "approvals": {
+    "personalTitle": "Allocation de site personnel",
+    "allowance": "Allocation de sites personnels : {count}",
+    "status": "Statut d’approbation",
+    "reason": "Motif",
+    "request": "Demander un site personnel",
+    "queue": "Demandes à examiner",
+    "empty": "Aucune demande en attente.",
+    "reasonForRejection": "Motif du refus",
+    "reasonRequired": "Saisissez un motif de refus.",
+    "personalRequest": "Demande de site personnel",
+    "approve": "Approuver",
+    "reject": "Refuser",
+    "review": "Examiner",
+    "suspend": "Suspendre",
+    "reapprove": "Approuver de nouveau",
+    "resubmit": "Soumettre de nouveau",
+    "remove": "Retirer l’allocation",
+    "userId": "Identifiant utilisateur",
+    "states": {
+      "pending": "En attente",
+      "approved": "Approuvé",
+      "rejected": "Refusé",
+      "suspended": "Suspendu",
+      "removed": "Retiré"
+    }
   }
 }
