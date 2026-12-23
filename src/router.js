@@ -21,6 +21,7 @@ const router = createRouter({
     { path: '/entities/new', name: 'entity-create', component: routeAnchor, meta: { section: 'entities', formPage: true } },
     { path: '/entities/:id', name: 'entity-detail', component: routeAnchor, meta: { section: 'entities', detailPage: true } },
     { path: '/entities/:id/edit', name: 'entity-edit', component: routeAnchor, meta: { section: 'entities', formPage: true } },
+    { path: '/users', name: 'users', component: routeAnchor, meta: { section: 'users' } },
     { path: '/profile', name: 'profile', component: routeAnchor, meta: { section: 'profile' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],

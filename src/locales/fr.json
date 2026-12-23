@@ -84,7 +84,6 @@
     "location": "Emplacement",
     "country": "Pays",
     "gridSquareShort": "Carré Maidenhead",
-    "descriptionField": "Description",
     "nameRequired": "Entrez un nom de site.",
     "owner": "Propriétaire du site",
     "checkingEntityCapacity": "Vérification de la capacité de sites disponible pour cette organisation…",
@@ -173,7 +172,8 @@
       "sites": "Sites",
       "repeaters": "Répéteurs",
       "entities": "Organisations",
-      "profile": "Profil"
+      "profile": "Profil",
+      "users": "Utilisateurs"
     },
     "pages": {
       "overview": "Consultez les sites physiques, les répéteurs et les organisations partagées disponibles pour votre réseau.",
@@ -254,5 +254,16 @@
     "siteCapacityReached": "La limite de sites est atteinte.",
     "addSitePermissionRequired": "Seuls le propriétaire ou un super administrateur de l’organisation peuvent ajouter un site.",
     "noRelatedSites": "Aucun site n’est encore associé à cette organisation."
+  },
+  "users": {
+    "description": "Modifiez l’annuaire du portail. Une synchronisation peut écraser ces modifications ; les comptes du fournisseur d’identité sont gérés séparément.",
+    "edit": "Modifier",
+    "editTitle": "Modifier l’utilisateur",
+    "displayName": "Nom affiché",
+    "username": "Nom d’utilisateur",
+    "callSigns": "Indicatifs",
+    "callSignsHint": "Séparez les indicatifs par des virgules.",
+    "cancel": "Annuler",
+    "save": "Enregistrer"
   }
 }

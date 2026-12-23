@@ -84,7 +84,6 @@
     "location": "Location",
     "country": "Country",
     "gridSquareShort": "Grid square",
-    "descriptionField": "Description",
     "nameRequired": "Enter a site name.",
     "owner": "Site owner",
     "checkingEntityCapacity": "Checking this organisation’s available Site capacity…",
@@ -173,7 +172,8 @@
       "sites": "Sites",
       "repeaters": "Repeaters",
       "entities": "Organisations",
-      "profile": "Profile"
+      "profile": "Profile",
+      "users": "Users"
     },
     "pages": {
       "overview": "Review the physical sites, repeaters, and shared organisations available to your network.",
@@ -254,5 +254,16 @@
     "siteCapacityReached": "Site limit reached.",
     "addSitePermissionRequired": "Only an organisation owner or organisation super administrator can add a Site.",
     "noRelatedSites": "No Sites are assigned to this organisation yet."
+  },
+  "users": {
+    "description": "Edit the portal directory. A deployment sync may overwrite these changes; identity provider accounts are managed separately.",
+    "edit": "Edit",
+    "editTitle": "Edit user",
+    "displayName": "Display name",
+    "username": "Username",
+    "callSigns": "Call signs",
+    "callSignsHint": "Separate call signs with commas.",
+    "cancel": "Cancel",
+    "save": "Save"
   }
 }

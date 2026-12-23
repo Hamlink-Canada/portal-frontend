@@ -8,6 +8,7 @@ import { localeOptions } from './locales/index.js'
 import SitesView from './views/SitesView.vue'
 import RepeatersView from './views/RepeatersView.vue'
 import EntitiesView from './views/EntitiesView.vue'
+import UsersView from './views/UsersView.vue'
 import { getUnsavedChangesMessage } from './utils/unsavedChanges.js'
 
 const { t, locale } = useI18n()
@@ -47,12 +48,13 @@ const accountEditUrl = computed(() => {
     return ''
   }
 })
-const sections = ['overview', 'entities', 'sites', 'repeaters', 'profile']
+const sections = computed(() => ['overview', 'entities', 'sites', 'repeaters', ...(identity.value?.is_system_super_admin ? ['users'] : []), 'profile'])
 const sectionIcons = {
   overview: 'M3 10.5 12 3l9 7.5M5.5 9v11h13V9M9 20v-6h6v6',
   entities: 'M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM16 3.2a3.5 3.5 0 0 1 0 6.8M17 14.5a4 4 0 0 1 4 4V20',
   sites: 'M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0ZM12 10a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
   repeaters: 'M12 3v4M5.6 6.2l2.8 2.8M3 13h4M17 13h4M15.6 9l2.8-2.8M7 21a5 5 0 1 1 10 0M9.5 17.5a2.5 2.5 0 1 1 5 0',
+  users: 'M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM16 3.2a3.5 3.5 0 0 1 0 6.8M17 14.5a4 4 0 0 1 4 4V20',
   profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0',
 }
 const previewUserItems = computed(() => previewUsers.value.map((user) => ({
@@ -421,6 +423,10 @@ onMounted(async () => {
           :user-subject="identity.id"
           :is-system-super-admin="identity.is_system_super_admin"
         />
+
+        <UsersView v-else-if="activeSection === 'users' && identity.is_system_super_admin" :key="`users-${previewUserVersion}`" :api-fetch="auth.apiFetch" />
+
+        <v-alert v-else-if="activeSection === 'users'" type="error" variant="tonal">{{ t('apiErrors.codes.system_super_admin_required') }}</v-alert>
 
         <template v-else-if="activeSection === 'profile'">
           <p class="text-body-1 text-medium-emphasis mb-6">{{ t('management.pages.profile') }}</p>
