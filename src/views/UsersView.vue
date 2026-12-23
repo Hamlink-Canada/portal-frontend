@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useUnsavedChanges } from '../utils/unsavedChanges.js'
 
 const props = defineProps({ apiFetch: { type: Function, required: true } })
 const { t } = useI18n()
@@ -13,32 +14,42 @@ const saving = ref(false)
 const error = ref('')
 const editing = ref(null)
 const form = ref({ display_name: '', username: '', call_signs: '' })
+const unsavedChanges = useUnsavedChanges('users', () => form.value, () => t('common.unsavedChanges'))
+let latestRequest = 0
 
 async function load() {
+  const requestId = ++latestRequest
   loading.value = true
   error.value = ''
   try {
     const result = await props.apiFetch(`v1/admin/users?q=${encodeURIComponent(query.value || '')}&page=${page.value}`)
+    if (requestId !== latestRequest) return
     users.value = result.items
     pages.value = result.pagination.pages
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : String(cause)
-  } finally { loading.value = false }
+    if (requestId === latestRequest) error.value = cause instanceof Error ? cause.message : String(cause)
+  } finally { if (requestId === latestRequest) loading.value = false }
 }
-function search() { page.value = 1; load() }
+async function search() { page.value = 1; await load() }
 function edit(user) {
   editing.value = user
   form.value = { display_name: user.display_name, username: user.username || '', call_signs: user.call_signs.join(', ') }
+  unsavedChanges.startTracking()
+}
+function cancel() {
+  unsavedChanges.clearTracking()
+  editing.value = null
 }
 async function save() {
   saving.value = true
   error.value = ''
   try {
-    await props.apiFetch(`v1/admin/users/${encodeURIComponent(editing.value.subject)}`, {
+    await props.apiFetch('v1/admin/users', {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ display_name: form.value.display_name, username: form.value.username || null,
+      body: JSON.stringify({ subject: editing.value.subject, display_name: form.value.display_name, username: form.value.username || null,
         call_signs: form.value.call_signs.split(',').map((value) => value.trim()).filter(Boolean) }),
     })
+    unsavedChanges.clearTracking()
     editing.value = null
     await load()
   } catch (cause) {
@@ -76,7 +87,7 @@ onMounted(load)
       </v-card-text>
       <v-card-actions>
         <v-spacer />
-        <v-btn :disabled="saving" @click="editing = null">{{ t('users.cancel') }}</v-btn>
+        <v-btn :disabled="saving" @click="cancel">{{ t('users.cancel') }}</v-btn>
         <v-btn color="primary" :loading="saving" :disabled="!form.display_name.trim()" @click="save">{{ t('users.save') }}</v-btn>
       </v-card-actions>
     </v-card>

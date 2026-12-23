@@ -11,7 +11,7 @@ const backendPreview = devMode
 const signOutFlag = 'portal-oidc-signout-callback'
 const returnToKey = 'portal-oidc-return-to'
 const devTokenKey = 'portal-dev-access-token'
-const localRoutes = new Set(['/', '/sites', '/repeaters', '/entities', '/profile'])
+const localRoutes = new Set(['/', '/sites', '/repeaters', '/entities', '/users', '/profile'])
 const isLocalRoute = (path) => localRoutes.has(path)
   || /^\/(?:sites|entities)\/(?:new|\d+(?:\/edit)?)$/.test(path)
   || /^\/repeaters\/(?:new|\d+(?:\/edit)?)$/.test(path)
