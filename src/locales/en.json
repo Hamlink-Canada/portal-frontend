@@ -35,6 +35,8 @@
       "site_id_required": "Allocate a Site ID to this Site before adding a Repeater.",
       "site_id_already_assigned": "That Site ID is already assigned to another Site.",
       "entity_max_sites_exceeded": "This Organisation has reached its Site limit.",
+      "request_changed": "This request has changed. Review the current request before deciding.",
+      "approval_changed": "This approval has changed. Reload the Organisation before deciding.",
       "max_sites_below_current_site_count": "The maximum Sites cannot be lower than the number already assigned.",
       "site_numbering_capacity_reached": "This Site has no available Node IDs.",
       "node_id_already_exists": "This Repeater could not be saved because its Node ID is already in use.",
@@ -265,5 +267,35 @@
     "callSignsHint": "Separate call signs with commas.",
     "cancel": "Cancel",
     "save": "Save"
+  },
+  "approvals": {
+    "personalTitle": "Personal Site allowance",
+    "allowance": "Personal Site allowance: {count}",
+    "status": "Approval status",
+    "reason": "Reason",
+    "request": "Request a personal Site",
+    "queue": "Approval queue",
+    "loadingQueue": "Loading approval queue…",
+    "empty": "No pending requests.",
+    "reasonForRejection": "Reason for rejection",
+    "reasonRequired": "Enter a reason for rejection.",
+    "savedRefreshFailed": "The decision was saved, but its updated status could not be loaded. Refresh this page before trying again.",
+    "entityApprovalRequired": "This organisation must be approved before it can add Sites.",
+    "personalRequest": "Personal Site request",
+    "approve": "Approve",
+    "reject": "Reject",
+    "review": "Review",
+    "suspend": "Suspend",
+    "reapprove": "Reapprove",
+    "resubmit": "Resubmit",
+    "remove": "Remove allowance",
+    "userId": "User ID",
+    "states": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "suspended": "Suspended",
+      "removed": "Removed"
+    }
   }
 }

@@ -9,6 +9,7 @@ import SitesView from './views/SitesView.vue'
 import RepeatersView from './views/RepeatersView.vue'
 import EntitiesView from './views/EntitiesView.vue'
 import UsersView from './views/UsersView.vue'
+import ApprovalPanel from './components/ApprovalPanel.vue'
 import { getUnsavedChangesMessage } from './utils/unsavedChanges.js'
 
 const { t, locale } = useI18n()
@@ -438,6 +439,7 @@ onMounted(async () => {
               <v-list-item :title="t('management.profileId')" :subtitle="identity.id" />
             </v-list>
           </v-card>
+          <ApprovalPanel :key="previewUserVersion" :api-fetch="auth.apiFetch" :is-admin="identity.is_system_super_admin" />
         </template>
 
         <template v-else>

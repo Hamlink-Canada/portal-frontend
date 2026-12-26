@@ -35,6 +35,8 @@
       "site_id_required": "Attribuez un ID de site à ce site avant d’ajouter un répéteur.",
       "site_id_already_assigned": "Cet ID de site est déjà attribué à un autre site.",
       "entity_max_sites_exceeded": "Cette organisation a atteint sa limite de sites.",
+      "request_changed": "Cette demande a changé. Examinez la demande actuelle avant de prendre une décision.",
+      "approval_changed": "Cette approbation a changé. Actualisez l’organisation avant de décider.",
       "max_sites_below_current_site_count": "Le nombre maximal de sites ne peut pas être inférieur au nombre déjà attribué.",
       "site_numbering_capacity_reached": "Ce site n’a plus de Node ID disponible.",
       "node_id_already_exists": "Ce répéteur n’a pas pu être enregistré, car son Node ID est déjà utilisé.",
@@ -265,5 +267,35 @@
     "callSignsHint": "Séparez les indicatifs par des virgules.",
     "cancel": "Annuler",
     "save": "Enregistrer"
+  },
+  "approvals": {
+    "personalTitle": "Allocation de site personnel",
+    "allowance": "Allocation de sites personnels : {count}",
+    "status": "Statut d’approbation",
+    "reason": "Motif",
+    "request": "Demander un site personnel",
+    "queue": "Demandes à examiner",
+    "loadingQueue": "Chargement des demandes à examiner…",
+    "empty": "Aucune demande en attente.",
+    "reasonForRejection": "Motif du refus",
+    "reasonRequired": "Saisissez un motif de refus.",
+    "savedRefreshFailed": "La décision a été enregistrée, mais son nouveau statut n’a pas pu être chargé. Actualisez cette page avant de réessayer.",
+    "entityApprovalRequired": "Cette organisation doit être approuvée avant de pouvoir ajouter des sites.",
+    "personalRequest": "Demande de site personnel",
+    "approve": "Approuver",
+    "reject": "Refuser",
+    "review": "Examiner",
+    "suspend": "Suspendre",
+    "reapprove": "Approuver de nouveau",
+    "resubmit": "Soumettre de nouveau",
+    "remove": "Retirer l’allocation",
+    "userId": "Identifiant utilisateur",
+    "states": {
+      "pending": "En attente",
+      "approved": "Approuvé",
+      "rejected": "Refusé",
+      "suspended": "Suspendu",
+      "removed": "Retiré"
+    }
   }
 }
