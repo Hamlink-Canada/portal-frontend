@@ -47,6 +47,11 @@ editing call sign, frequency, tone, and enabled status; it reveals or rotates
 each unique registration secret once and keeps admin-controlled enablement
 separate from live registration freshness.
 
+Deploy the approval-capable backend to all instances before this frontend.
+Entity Site creation requires the backend's approval status field and fails
+closed if it is absent. For rollback, roll the frontend back before the backend;
+coordinate database and shared-library migrations separately.
+
 ## Configuration
 
 Production configuration is loaded at container startup and served from

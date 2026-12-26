@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import ItemDetailsCard from '../components/ItemDetailsCard.vue'
 import SiteListItem from '../components/SiteListItem.vue'
 import { CALL_SIGN_RE } from '../utils/regex.js'
+import { canOwnSite } from '../utils/entityApproval.js'
 import { useUnsavedChanges } from '../utils/unsavedChanges.js'
 
 const props = defineProps({
@@ -23,12 +24,12 @@ const entityDetail = ref(null)
 const relatedSites = ref([])
 const relatedSiteCount = ref(0)
 const canAddSite = computed(() => Boolean(
-  entityDetail.value?.can_manage
-  && (props.isSystemSuperAdmin || entityDetail.value?.approval_status === 'approved')
+  canOwnSite(entityDetail.value, props.isSystemSuperAdmin)
   && relatedSiteCount.value < Number(entityDetail.value.max_sites ?? 5),
 ))
 const addSiteDisabledReason = computed(() => {
   if (!entityDetail.value?.can_manage) return t('entities.addSitePermissionRequired')
+  if (!props.isSystemSuperAdmin && entityDetail.value?.approval_status !== 'approved') return t('approvals.entityApprovalRequired')
   if (relatedSiteCount.value >= Number(entityDetail.value.max_sites ?? 5)) return t('entities.siteCapacityReached')
   return ''
 })
@@ -38,14 +39,33 @@ const creating = ref(false)
 const editing = ref(null)
 const error = ref('')
 const approvalReason = ref('')
+const approvalSaving = ref(false)
+let approvalRequest = 0
+let detailRequest = 0
 async function changeApproval(action) {
+  if (approvalSaving.value || !entityDetail.value) return
   if (action === 'reject' && !approvalReason.value.trim()) { error.value = t('approvals.reasonRequired'); return }
+  const entityId = entityDetail.value.id
+  const requestId = ++approvalRequest
+  const current = () => requestId === approvalRequest && route.name === 'entity-detail' && String(route.params.id) === String(entityId)
+  let saved = false
+  approvalSaving.value = true
   try {
-    await props.apiFetch(`v1/orgs/${entityDetail.value.id}/approval`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, reason: approvalReason.value || undefined }) })
-    entityDetail.value = await props.apiFetch(`v1/orgs/${entityDetail.value.id}`)
+    const decision = await props.apiFetch(`v1/orgs/${entityId}/approval`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, reason: action === 'reject' ? approvalReason.value : undefined }) })
+    saved = true
+    if (current()) entityDetail.value = { ...entityDetail.value, approval_status: decision.approval_status }
+    const entity = await props.apiFetch(`v1/orgs/${entityId}`)
+    if (!current()) return
+    entityDetail.value = entity
     approvalReason.value = ''
     error.value = ''
-  } catch (cause) { error.value = cause.message }
+  } catch (cause) {
+    if (!current()) return
+    if (saved) approvalReason.value = ''
+    error.value = saved ? t('approvals.savedRefreshFailed') : (cause instanceof Error ? cause.message : String(cause))
+  } finally {
+    if (current()) approvalSaving.value = false
+  }
 }
 const callSignDialogOpen = ref(false)
 const callSignEntry = ref('')
@@ -304,6 +324,10 @@ async function saveEntity() {
 }
 
 watch(() => [route.name, route.params.id], async ([name, id]) => {
+  const requestId = ++detailRequest
+  approvalRequest += 1
+  approvalSaving.value = false
+  approvalReason.value = ''
   error.value = ''
   if (name === 'entities') {
     creating.value = false
@@ -326,13 +350,15 @@ watch(() => [route.name, route.params.id], async ([name, id]) => {
         props.apiFetch(`v1/orgs/${id}`),
         props.apiFetch(`v1/sites?entity_id=${encodeURIComponent(id)}&page=1&page_size=50`),
       ])
+      if (requestId !== detailRequest) return
       entityDetail.value = entity
       relatedSites.value = siteResponse.items || []
       relatedSiteCount.value = siteResponse.pagination?.total ?? relatedSites.value.length
     } catch (cause) {
+      if (requestId !== detailRequest) return
       error.value = cause instanceof Error ? cause.message : String(cause)
     } finally {
-      loading.value = false
+      if (requestId === detailRequest) loading.value = false
     }
     return
   }
@@ -376,12 +402,12 @@ watch(() => [route.name, route.params.id], async ([name, id]) => {
         <p v-if="entityDetail.approval_reason">{{ t('approvals.reason') }}: {{ entityDetail.approval_reason }}</p>
         <template v-if="isSystemSuperAdmin && entityDetail.approval_status === 'pending'">
           <v-text-field v-model="approvalReason" :label="t('approvals.reasonForRejection')" maxlength="2000" />
-          <v-btn @click="changeApproval('approve')">{{ t('approvals.approve') }}</v-btn>
-          <v-btn @click="changeApproval('reject')">{{ t('approvals.reject') }}</v-btn>
+          <v-btn :disabled="approvalSaving" @click="changeApproval('approve')">{{ t('approvals.approve') }}</v-btn>
+          <v-btn :disabled="approvalSaving" @click="changeApproval('reject')">{{ t('approvals.reject') }}</v-btn>
         </template>
-        <v-btn v-if="isSystemSuperAdmin && entityDetail.approval_status === 'approved'" @click="changeApproval('suspend')">{{ t('approvals.suspend') }}</v-btn>
-        <v-btn v-if="isSystemSuperAdmin && entityDetail.approval_status === 'suspended'" @click="changeApproval('approve')">{{ t('approvals.reapprove') }}</v-btn>
-        <v-btn v-if="entityDetail.can_manage && entityDetail.approval_status === 'rejected'" @click="changeApproval('resubmit')">{{ t('approvals.resubmit') }}</v-btn>
+        <v-btn v-if="isSystemSuperAdmin && entityDetail.approval_status === 'approved'" :disabled="approvalSaving" @click="changeApproval('suspend')">{{ t('approvals.suspend') }}</v-btn>
+        <v-btn v-if="isSystemSuperAdmin && entityDetail.approval_status === 'suspended'" :disabled="approvalSaving" @click="changeApproval('approve')">{{ t('approvals.reapprove') }}</v-btn>
+        <v-btn v-if="entityDetail.can_manage && entityDetail.approval_status === 'rejected'" :disabled="approvalSaving" @click="changeApproval('resubmit')">{{ t('approvals.resubmit') }}</v-btn>
       </v-card>
       <ItemDetailsCard
         :eyebrow="t(`entities.types.${entityDetail.entity_type}`)"

@@ -6,6 +6,7 @@ import ItemDetailsCard from '../components/ItemDetailsCard.vue'
 import RepeaterListItem from '../components/RepeaterListItem.vue'
 import SiteListItem from '../components/SiteListItem.vue'
 import { GRID_SQUARE_RE } from '../utils/regex.js'
+import { canOwnSite } from '../utils/entityApproval.js'
 import { useUnsavedChanges } from '../utils/unsavedChanges.js'
 
 const props = defineProps({
@@ -92,10 +93,11 @@ const needsSiteCodeChoice = computed(() => siteCodeItems.value.length > 1)
 const needsEditSiteCodeChoice = computed(() => editSiteCodeItems.value.length > 1)
 const gridSquareValid = computed(() => GRID_SQUARE_RE.test(form.gridSquare.trim()))
 const editGridSquareValid = computed(() => GRID_SQUARE_RE.test(editForm.gridSquare.trim()))
+const eligibleOwner = (entity) => canOwnSite(entity, props.isSystemSuperAdmin)
 const ownerItems = computed(() => [
   { title: t('sites.myAccount'), value: 'user' },
   ...entities.value
-    .filter((entity) => entity.can_manage && (props.isSystemSuperAdmin || entity.approval_status === 'approved'))
+    .filter(eligibleOwner)
     .map((entity) => ({ title: entity.name, value: `entity:${entity.id}` })),
 ])
 const ownerEntityId = (selection) => selection.startsWith('entity:') ? Number(selection.slice(7)) : null
@@ -332,6 +334,10 @@ async function resolveLocation() {
 }
 
 async function createSite() {
+  if (form.ownerSelection !== 'user' && !eligibleOwner(selectedOwnerEntity.value)) {
+    error.value = t('common.notManageable')
+    return
+  }
   if (!entitiesLoaded.value || !location.value || ownerAtSiteLimit.value || ownerSiteCountLoading.value || ownerSiteCountError.value
     || (selectedOwnerEntity.value && selectedOwnerSiteCount.value == null)) return
   saving.value = true
@@ -507,7 +513,7 @@ watch(() => [route.name, route.params.id], async ([name, id]) => {
     if (!entitiesLoaded.value && !await loadFormEntities()) return
     if (requestId !== routeRequest) return
     const ownerEntityId = Number(route.query.owner_entity_id)
-    const ownerEntity = entities.value.find((entity) => Number(entity.id) === ownerEntityId && entity.can_manage)
+    const ownerEntity = entities.value.find((entity) => Number(entity.id) === ownerEntityId && eligibleOwner(entity))
     if (route.query.owner_entity_id && !ownerEntity) {
       editingSite.value = null
       editLocation.value = null
@@ -638,7 +644,7 @@ watch(() => [route.name, route.params.id], async ([name, id]) => {
       <v-alert v-else-if="location" type="warning" variant="tonal" class="mb-4">{{ t('sites.noSiteCodeCapacity') }}</v-alert>
       <div class="site-submit-actions">
         <v-btn variant="text" class="mr-2" @click="cancelCreateSite">{{ t('sites.cancel') }}</v-btn>
-        <v-btn class="site-submit-button" color="primary" :loading="saving" :disabled="!entitiesLoaded || !form.name.trim() || !location || siteCodeItems.length === 0 || (needsSiteCodeChoice && !selectedSiteCode) || ownerAtSiteLimit || ownerSiteCountLoading || Boolean(ownerSiteCountError) || Boolean(selectedOwnerEntity && selectedOwnerSiteCount == null)" @click="createSite">{{ t('sites.create') }}</v-btn>
+        <v-btn class="site-submit-button" color="primary" :loading="saving" :disabled="!entitiesLoaded || !form.name.trim() || !location || siteCodeItems.length === 0 || (needsSiteCodeChoice && !selectedSiteCode) || (form.ownerSelection !== 'user' && !eligibleOwner(selectedOwnerEntity)) || ownerAtSiteLimit || ownerSiteCountLoading || Boolean(ownerSiteCountError) || Boolean(selectedOwnerEntity && selectedOwnerSiteCount == null)" @click="createSite">{{ t('sites.create') }}</v-btn>
       </div>
     </v-card>
 
