@@ -455,13 +455,16 @@ async function saveSite() {
   }
 }
 
-async function loadFormEntities() {
+async function loadFormEntities(requestId) {
+  entitiesLoaded.value = false
   try {
     const result = await props.apiFetch('v1/orgs?page=1&page_size=100')
+    if (requestId !== routeRequest) return false
     entities.value = result.items || []
     entitiesLoaded.value = true
     return true
   } catch (cause) {
+    if (requestId !== routeRequest) return false
     error.value = cause instanceof Error ? cause.message : String(cause)
     return false
   }
@@ -510,7 +513,7 @@ watch(() => [route.name, route.params.id], async ([name, id]) => {
     editReturnRoute.value = Number.isInteger(fromEntityId) && fromEntityId > 0
       ? { name: 'entity-detail', params: { id: fromEntityId } }
       : { name: 'sites' }
-    if (!entitiesLoaded.value && !await loadFormEntities()) return
+    if (!await loadFormEntities(requestId)) return
     if (requestId !== routeRequest) return
     const ownerEntityId = Number(route.query.owner_entity_id)
     const ownerEntity = entities.value.find((entity) => Number(entity.id) === ownerEntityId && eligibleOwner(entity))

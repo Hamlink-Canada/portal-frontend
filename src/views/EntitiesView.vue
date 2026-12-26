@@ -6,6 +6,7 @@ import ItemDetailsCard from '../components/ItemDetailsCard.vue'
 import SiteListItem from '../components/SiteListItem.vue'
 import { CALL_SIGN_RE } from '../utils/regex.js'
 import { canOwnSite } from '../utils/entityApproval.js'
+import { pendingEntityApprovals as pendingApprovals } from '../utils/pendingEntityApprovals.js'
 import { useUnsavedChanges } from '../utils/unsavedChanges.js'
 
 const props = defineProps({
@@ -40,23 +41,33 @@ const editing = ref(null)
 const error = ref('')
 const approvalReason = ref('')
 const approvalSaving = ref(false)
-let approvalRequest = 0
 let detailRequest = 0
 async function changeApproval(action) {
   if (approvalSaving.value || !entityDetail.value) return
   if (action === 'reject' && !approvalReason.value.trim()) { error.value = t('approvals.reasonRequired'); return }
   const entityId = entityDetail.value.id
-  const requestId = ++approvalRequest
-  const current = () => requestId === approvalRequest && route.name === 'entity-detail' && String(route.params.id) === String(entityId)
+  const entityKey = String(entityId)
+  const submittedReason = action === 'reject' ? approvalReason.value.trim() : undefined
+  let resolvePending
+  const pending = { settled: new Promise((resolve) => { resolvePending = resolve }) }
+  pendingApprovals.set(entityKey, pending)
+  const current = () => pendingApprovals.get(entityKey) === pending && route.name === 'entity-detail' && String(route.params.id) === entityKey
   let saved = false
   approvalSaving.value = true
   try {
-    const decision = await props.apiFetch(`v1/orgs/${entityId}/approval`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, reason: action === 'reject' ? approvalReason.value : undefined }) })
+    const decision = await props.apiFetch(`v1/orgs/${entityId}/approval`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, reason: submittedReason }) })
     saved = true
-    if (current()) entityDetail.value = { ...entityDetail.value, approval_status: decision.approval_status }
-    const entity = await props.apiFetch(`v1/orgs/${entityId}`)
+    if (current() && entityDetail.value) entityDetail.value = { ...entityDetail.value, approval_status: decision.approval_status, approval_reason: submittedReason || null }
+    const [entity, siteResponse] = await Promise.all([
+      props.apiFetch(`v1/orgs/${entityId}`),
+      props.apiFetch(`v1/sites?entity_id=${encodeURIComponent(entityId)}&page=1&page_size=50`),
+    ])
     if (!current()) return
+    detailRequest += 1
     entityDetail.value = entity
+    relatedSites.value = siteResponse.items || []
+    relatedSiteCount.value = siteResponse.pagination?.total ?? relatedSites.value.length
+    loading.value = false
     approvalReason.value = ''
     error.value = ''
   } catch (cause) {
@@ -65,6 +76,8 @@ async function changeApproval(action) {
     error.value = saved ? t('approvals.savedRefreshFailed') : (cause instanceof Error ? cause.message : String(cause))
   } finally {
     if (current()) approvalSaving.value = false
+    if (pendingApprovals.get(entityKey) === pending) pendingApprovals.delete(entityKey)
+    resolvePending()
   }
 }
 const callSignDialogOpen = ref(false)
@@ -325,8 +338,7 @@ async function saveEntity() {
 
 watch(() => [route.name, route.params.id], async ([name, id]) => {
   const requestId = ++detailRequest
-  approvalRequest += 1
-  approvalSaving.value = false
+  approvalSaving.value = name === 'entity-detail' && pendingApprovals.has(String(id))
   approvalReason.value = ''
   error.value = ''
   if (name === 'entities') {
@@ -346,6 +358,12 @@ watch(() => [route.name, route.params.id], async ([name, id]) => {
     relatedSiteCount.value = 0
     loading.value = true
     try {
+      const pending = pendingApprovals.get(String(id))
+      if (pending) {
+        await pending.settled
+        if (requestId !== detailRequest) return
+        approvalSaving.value = false
+      }
       const [entity, siteResponse] = await Promise.all([
         props.apiFetch(`v1/orgs/${id}`),
         props.apiFetch(`v1/sites?entity_id=${encodeURIComponent(id)}&page=1&page_size=50`),

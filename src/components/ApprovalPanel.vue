@@ -9,37 +9,42 @@ const router = useRouter()
 const personal = ref(null)
 const queue = ref(null)
 const personalError = ref('')
+const personalLoading = ref(false)
 const queueError = ref('')
 const queueLoading = ref(false)
 const actionError = ref('')
 const reasons = reactive(Object.create(null))
 const saving = ref(false)
 const userId = ref('')
-let refreshGeneration = 0
+let personalGeneration = 0
+let queueGeneration = 0
 
-async function refresh() {
-  const generation = ++refreshGeneration
-  const loadPersonal = async () => {
-    try {
-      const result = await props.apiFetch('v1/personal-site-request')
-      if (generation === refreshGeneration) { personal.value = result; personalError.value = '' }
-    } catch (e) {
-      if (generation === refreshGeneration) { personal.value = null; personalError.value = e.message }
-    }
-  }
-  const loadQueue = async () => {
-    if (!props.isAdmin) return
-    queue.value = null
-    queueError.value = ''
-    queueLoading.value = true
-    try {
-      const result = await props.apiFetch('v1/approvals')
-      if (generation === refreshGeneration) { queue.value = result; queueError.value = '' }
-    } catch (e) {
-      if (generation === refreshGeneration) { queue.value = null; queueError.value = e.message }
-    } finally { if (generation === refreshGeneration) queueLoading.value = false }
-  }
-  await Promise.all([loadPersonal(), loadQueue()])
+async function loadPersonal() {
+  const generation = ++personalGeneration
+  personalLoading.value = true
+  try {
+    const result = await props.apiFetch('v1/personal-site-request')
+    if (generation === personalGeneration) { personal.value = result; personalError.value = '' }
+  } catch (e) {
+    if (generation === personalGeneration) { personal.value = null; personalError.value = e.message }
+  } finally { if (generation === personalGeneration) personalLoading.value = false }
+}
+async function loadQueue() {
+  if (!props.isAdmin) return
+  const generation = ++queueGeneration
+  queue.value = null
+  queueError.value = ''
+  queueLoading.value = true
+  try {
+    const result = await props.apiFetch('v1/approvals')
+    if (generation === queueGeneration) { queue.value = result; queueError.value = '' }
+  } catch (e) {
+    if (generation === queueGeneration) { queue.value = null; queueError.value = e.message }
+  } finally { if (generation === queueGeneration) queueLoading.value = false }
+}
+function refresh() {
+  void loadPersonal()
+  return loadQueue()
 }
 async function submit() {
   if (saving.value) return
@@ -67,12 +72,13 @@ onMounted(refresh)
 <template>
   <v-card class="pa-4 mt-5" max-width="720" variant="outlined">
     <div class="text-h6">{{ t('approvals.personalTitle') }}</div>
-    <v-alert v-if="personalError || actionError" type="error" class="my-3">{{ personalError || actionError }}</v-alert>
+    <v-alert v-if="personalError" type="error" class="my-3">{{ personalError }}</v-alert>
+    <v-alert v-if="actionError" type="error" class="my-3">{{ actionError }}</v-alert>
     <template v-if="personal">
       <p>{{ t('approvals.allowance', { count: personal.max_sites }) }}</p>
       <p v-if="personal.status">{{ t('approvals.status') }}: {{ t(`approvals.states.${personal.status}`) }}</p>
       <p v-if="personal.reason">{{ t('approvals.reason') }}: {{ personal.reason }}</p>
-      <v-btn v-if="personal.max_sites === 0 && personal.status !== 'pending'" :disabled="saving" class="mt-3" color="primary" @click="submit">{{ t('approvals.request') }}</v-btn>
+      <v-btn v-if="personal.max_sites === 0 && personal.status !== 'pending'" :disabled="saving || personalLoading" class="mt-3" color="primary" @click="submit">{{ t('approvals.request') }}</v-btn>
     </template>
   </v-card>
   <v-card v-if="isAdmin" class="pa-4 mt-5" max-width="720" variant="outlined">
