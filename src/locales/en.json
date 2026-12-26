@@ -36,6 +36,7 @@
       "site_id_already_assigned": "That Site ID is already assigned to another Site.",
       "entity_max_sites_exceeded": "This Organisation has reached its Site limit.",
       "request_changed": "This request has changed. Review the current request before deciding.",
+      "approval_changed": "This approval has changed. Reload the Organisation before deciding.",
       "max_sites_below_current_site_count": "The maximum Sites cannot be lower than the number already assigned.",
       "site_numbering_capacity_reached": "This Site has no available Node IDs.",
       "node_id_already_exists": "This Repeater could not be saved because its Node ID is already in use.",

@@ -51,19 +51,30 @@ async function changeApproval(action) {
   let resolvePending
   const pending = { settled: new Promise((resolve) => { resolvePending = resolve }) }
   pendingApprovals.set(entityKey, pending)
-  const current = () => pendingApprovals.get(entityKey) === pending && route.name === 'entity-detail' && String(route.params.id) === entityKey
+  const isCurrentEntity = () => route.name === 'entity-detail' && String(route.params.id) === entityKey
+  const releaseWrite = () => {
+    if (pendingApprovals.get(entityKey) === pending) pendingApprovals.delete(entityKey)
+    resolvePending()
+  }
   let saved = false
+  let refreshRequest = null
   approvalSaving.value = true
   try {
-    const decision = await props.apiFetch(`v1/orgs/${entityId}/approval`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, reason: submittedReason }) })
+    const decision = await props.apiFetch(`v1/orgs/${entityId}/approval`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, reason: submittedReason, approval_version: entityDetail.value.approval_version }) })
     saved = true
-    if (current() && entityDetail.value) entityDetail.value = { ...entityDetail.value, approval_status: decision.approval_status, approval_reason: submittedReason || null }
+    if (isCurrentEntity() && entityDetail.value) {
+      entityDetail.value = { ...entityDetail.value, approval_status: decision.approval_status, approval_version: decision.approval_version, approval_reason: submittedReason || null }
+      approvalReason.value = ''
+      approvalSaving.value = false
+    }
+    releaseWrite()
+    if (!isCurrentEntity()) return
+    refreshRequest = ++detailRequest
     const [entity, siteResponse] = await Promise.all([
       props.apiFetch(`v1/orgs/${entityId}`),
       props.apiFetch(`v1/sites?entity_id=${encodeURIComponent(entityId)}&page=1&page_size=50`),
     ])
-    if (!current()) return
-    detailRequest += 1
+    if (!isCurrentEntity() || refreshRequest !== detailRequest) return
     entityDetail.value = entity
     relatedSites.value = siteResponse.items || []
     relatedSiteCount.value = siteResponse.pagination?.total ?? relatedSites.value.length
@@ -71,13 +82,12 @@ async function changeApproval(action) {
     approvalReason.value = ''
     error.value = ''
   } catch (cause) {
-    if (!current()) return
+    if (!isCurrentEntity() || (refreshRequest !== null && refreshRequest !== detailRequest)) return
     if (saved) approvalReason.value = ''
     error.value = saved ? t('approvals.savedRefreshFailed') : (cause instanceof Error ? cause.message : String(cause))
   } finally {
-    if (current()) approvalSaving.value = false
-    if (pendingApprovals.get(entityKey) === pending) pendingApprovals.delete(entityKey)
-    resolvePending()
+    if (isCurrentEntity() && pendingApprovals.get(entityKey) === pending) approvalSaving.value = false
+    releaseWrite()
   }
 }
 const callSignDialogOpen = ref(false)
@@ -424,7 +434,7 @@ watch(() => [route.name, route.params.id], async ([name, id]) => {
           <v-btn :disabled="approvalSaving" @click="changeApproval('reject')">{{ t('approvals.reject') }}</v-btn>
         </template>
         <v-btn v-if="isSystemSuperAdmin && entityDetail.approval_status === 'approved'" :disabled="approvalSaving" @click="changeApproval('suspend')">{{ t('approvals.suspend') }}</v-btn>
-        <v-btn v-if="isSystemSuperAdmin && entityDetail.approval_status === 'suspended'" :disabled="approvalSaving" @click="changeApproval('approve')">{{ t('approvals.reapprove') }}</v-btn>
+        <v-btn v-if="isSystemSuperAdmin && entityDetail.approval_status === 'suspended'" :disabled="approvalSaving" @click="changeApproval('reapprove')">{{ t('approvals.reapprove') }}</v-btn>
         <v-btn v-if="entityDetail.can_manage && entityDetail.approval_status === 'rejected'" :disabled="approvalSaving" @click="changeApproval('resubmit')">{{ t('approvals.resubmit') }}</v-btn>
       </v-card>
       <ItemDetailsCard
